@@ -297,3 +297,40 @@ main,footer{margin-left:0}
  .hero-art .curve-panel{right:6%;bottom:22px}
  .hero .hero-waves .gradient-waves-canvas{opacity:.44}
 }
+
+.app-header:has(.language-picker){gap:clamp(10px, 2vw, 30px)}
+.language-picker{
+ font:inherit;
+ font-size:13px;
+ color:var(--text);
+ color-scheme:dark;
+ background:#1a1528;
+ border:1px solid #594568;
+ border-radius:8px;
+ min-height:40px;
+ padding:0 8px;
+ flex:none;
+}
+.language-picker:focus-visible{outline:2px solid #c99cff;outline-offset:3px}
+html[dir="ltr"] :is(.app-header nav,.hero-copy,.about-copy,.service-body,.layer,.project-grid,.slider-controls){direction:ltr}
+html[dir="ltr"] .hero-copy{text-align:left}
+html[dir="ltr"] .software{justify-content:flex-start}
+html[dir="ltr"] .type-caret{margin:0 0 0 8px}
+html:not([lang="fa"]) .intro .desktop-break{display:none}
+html:not([lang="fa"]) .contact-section h2{white-space:normal;text-wrap:balance}
+html[dir="ltr"] :is(.text-link,.service-body>a,.slider-controls,.contact-links) use[href="#arrow"]{
+ transform:scaleX(-1);
+ transform-origin:center;
+ transform-box:fill-box;
+}
+@media(min-width:641px) and (max-width:1100px){
+ .app-header:has(.language-picker) .window-chrome{display:none}
+ .app-header:has(.language-picker) nav a{padding-inline:clamp(6px, 1.2vw, 15px);white-space:nowrap}
+}
+@media(max-width:640px){
+ .app-header:has(.language-picker){padding-inline:14px;gap:9px}
+ .app-header .brand{min-width:0}
+ .app-header .project-name{overflow:hidden;text-overflow:ellipsis}
+ .language-picker{order:1;margin-left:auto}
+ .app-header .menu-toggle{order:2;flex:none}
+}

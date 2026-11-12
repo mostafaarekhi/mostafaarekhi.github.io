@@ -1,7 +1,9 @@
+const { language, direction, translate } = siteLanguage;
+const projectScrollDirection = direction === 'rtl' ? -1 : 1;
 const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#navigation');
-function closeMenu() { navigation.classList.remove('open'); menuButton.setAttribute('aria-expanded', 'false'); menuButton.setAttribute('aria-label', 'باز کردن منو'); }
-menuButton.addEventListener('click', () => { const open = navigation.classList.toggle('open'); menuButton.setAttribute('aria-expanded', String(open)); menuButton.setAttribute('aria-label', open ? 'بستن منو' : 'باز کردن منو'); });
+function closeMenu() { navigation.classList.remove('open'); menuButton.setAttribute('aria-expanded', 'false'); menuButton.setAttribute('aria-label', translate('باز کردن منو')); }
+menuButton.addEventListener('click', () => { const open = navigation.classList.toggle('open'); menuButton.setAttribute('aria-expanded', String(open)); menuButton.setAttribute('aria-label', translate(open ? 'بستن منو' : 'باز کردن منو')); });
 navigation.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
 document.addEventListener('click', event => { if (!event.target.closest('.app-header')) closeMenu(); });
@@ -29,7 +31,7 @@ function releaseVideo(video) {
 cards.forEach(card => {
  const video = card.querySelector('video');
  const toggle = card.querySelector('.video-toggle');
- const label = video.getAttribute('aria-label');
+ const name = video.dataset.src.split('/').pop().split('.mp4')[0];
  const setBuffering = buffering => {
   card.classList.toggle('is-buffering', buffering);
   card.querySelector('.project-media').setAttribute('aria-busy', String(buffering));
@@ -43,7 +45,7 @@ cards.forEach(card => {
  const syncPlayback = () => {
   card.classList.toggle('is-playing', !video.paused);
   toggle.setAttribute('aria-pressed', String(!video.paused));
-  toggle.setAttribute('aria-label', video.paused ? label : label.replace('پخش', 'توقف'));
+  toggle.setAttribute('aria-label', translate(video.paused ? 'پخش نمونه‌کار {name}' : 'توقف نمونه‌کار {name}', {name}));
   toggle.querySelector('use').setAttribute('href', video.paused ? '#play' : '#pause');
  };
  const togglePlayback = () => {
@@ -51,13 +53,13 @@ cards.forEach(card => {
   cards.forEach(other => { if (other !== card) releaseVideo(other.querySelector('video')); });
   setBuffering(true);
   if (!video.getAttribute('src')) { video.preload = 'auto'; video.src = video.dataset.src; video.load(); }
-  video.play().catch(error => { setBuffering(false); if (error.name !== 'AbortError') feedback.textContent = 'پخش ویدیو ممکن نشد. دوباره تلاش کن.'; });
+  video.play().catch(error => { setBuffering(false); if (error.name !== 'AbortError') feedback.textContent = translate('پخش ویدیو ممکن نشد. دوباره تلاش کن.'); });
  };
  toggle.addEventListener('click', togglePlayback);
  video.addEventListener('click', togglePlayback);
  ['play','pause','ended'].forEach(event => video.addEventListener(event, syncPlayback));
  video.addEventListener('play', () => { feedback.textContent = ''; cards.forEach(other => { if (other !== card) other.querySelector('video').pause(); }); });
- video.addEventListener('error', () => { feedback.textContent = 'دریافت یکی از ویدیوها ممکن نشد. صفحه را دوباره بارگذاری کن.'; });
+ video.addEventListener('error', () => { feedback.textContent = translate('دریافت یکی از ویدیوها ممکن نشد. صفحه را دوباره بارگذاری کن.'); });
 });
 const mediaObserver = new IntersectionObserver(entries => { entries.forEach(entry => { if (!entry.isIntersecting) releaseVideo(entry.target); }); });
 cards.forEach(card => mediaObserver.observe(card.querySelector('video')));
@@ -66,7 +68,7 @@ cards.forEach(card => mediaObserver.observe(card.querySelector('video')));
 const previousProjects = document.querySelector('.project-prev');
 const nextProjects = document.querySelector('.project-next');
 const projectPosition = document.querySelector('.project-position');
-const numberFa = new Intl.NumberFormat('fa');
+const numberFormat = new Intl.NumberFormat(language);
 let activeProject = 0, projectsPerView = 1, sliderFrame = null;
 function updateProjectSlider() {
  const gap = parseFloat(getComputedStyle(projectGrid).columnGap) || 0;
@@ -76,14 +78,14 @@ function updateProjectSlider() {
  previousProjects.disabled = activeProject === 0;
  nextProjects.disabled = activeProject >= cards.length - projectsPerView;
  const end = Math.min(cards.length, activeProject + projectsPerView);
- projectPosition.textContent = projectsPerView === 1
-  ? numberFa.format(activeProject + 1) + ' از ' + numberFa.format(cards.length)
-  : numberFa.format(activeProject + 1) + ' تا ' + numberFa.format(end) + ' از ' + numberFa.format(cards.length);
+ const start = numberFormat.format(activeProject + 1);
+ const range = projectsPerView === 1 ? start : translate('{start} تا {end}', {start, end: numberFormat.format(end)});
+ projectPosition.textContent = translate('{range} از {total}', {range, total: numberFormat.format(cards.length)});
 }
 function moveProjects(index) {
  const target = Math.max(0, Math.min(cards.length - projectsPerView, index));
  const step = cards[0].getBoundingClientRect().width + (parseFloat(getComputedStyle(projectGrid).columnGap) || 0);
- projectGrid.scrollTo({ left: -target * step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+ projectGrid.scrollTo({ left: projectScrollDirection * target * step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
 previousProjects.addEventListener('click', () => moveProjects(activeProject - projectsPerView));
 nextProjects.addEventListener('click', () => moveProjects(activeProject + projectsPerView));
@@ -129,8 +131,8 @@ projectGrid.addEventListener('click', event => {
 }, { capture: true });
 projectGrid.addEventListener('keydown', event => {
  if (event.target !== projectGrid) return;
- if (event.key === 'ArrowLeft') { event.preventDefault(); moveProjects(activeProject + 1); }
- if (event.key === 'ArrowRight') { event.preventDefault(); moveProjects(activeProject - 1); }
+ if (event.key === 'ArrowLeft') { event.preventDefault(); moveProjects(activeProject - projectScrollDirection); }
+ if (event.key === 'ArrowRight') { event.preventDefault(); moveProjects(activeProject + projectScrollDirection); }
  if (event.key === 'Home') { event.preventDefault(); moveProjects(0); }
  if (event.key === 'End') { event.preventDefault(); moveProjects(cards.length - projectsPerView); }
 });
@@ -150,13 +152,13 @@ function renderTimeline() {
  timecode.textContent = `00:00:${String(Math.floor(position / 30)).padStart(2, '0')}:${String(Math.floor(position % 30)).padStart(2, '0')}`;
  scrubber.value = position;
 }
-function stopTimeline() { cancelAnimationFrame(animationFrame); animationFrame = null; timelineButton.setAttribute('aria-pressed', 'false'); timelineButton.setAttribute('aria-label', 'پخش تایم‌لاین'); timelineButton.querySelector('use').setAttribute('href', '#play'); }
+function stopTimeline() { cancelAnimationFrame(animationFrame); animationFrame = null; timelineButton.setAttribute('aria-pressed', 'false'); timelineButton.setAttribute('aria-label', translate('پخش تایم‌لاین')); timelineButton.querySelector('use').setAttribute('href', '#play'); }
 function animateTimeline(time) { if (previousTime) position += Math.min(time - previousTime, 100) * .03; previousTime = time; if (position >= 210) position %= 210; renderTimeline(); animationFrame = requestAnimationFrame(animateTimeline); }
 function startTimeline() {
  if (animationFrame !== null) return;
  previousTime = 0;
  timelineButton.setAttribute('aria-pressed', 'true');
- timelineButton.setAttribute('aria-label', 'توقف تایم‌لاین');
+ timelineButton.setAttribute('aria-label', translate('توقف تایم‌لاین'));
  timelineButton.querySelector('use').setAttribute('href', '#pause');
  animationFrame = requestAnimationFrame(animateTimeline);
 }
@@ -176,7 +178,7 @@ new IntersectionObserver(entries => {
 timelineMotion.addEventListener('change', syncTimeline);
 scrubber.addEventListener('input', () => { position = Number(scrubber.value); renderTimeline(); });
 document.addEventListener('visibilitychange', () => { syncTimeline(); if (document.hidden) cards.forEach(card => releaseVideo(card.querySelector('video'))); });
-document.querySelector('#year').textContent = new Intl.NumberFormat('fa', {useGrouping: false}).format(new Date().getFullYear());
+document.querySelector('#year').textContent = new Intl.NumberFormat(language, {useGrouping: false}).format(new Date().getFullYear());
 
 // Run the artwork loops only while visible and motion is allowed.
 const loopPreference = matchMedia('(prefers-reduced-motion: reduce)');
